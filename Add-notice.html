@@ -1,0 +1,156 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JanaSetu - Add Notice</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5e9;
+            margin: 0;
+            color: #174d32;
+        }
+
+        header {
+            background: #174d32;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 500px;
+            margin: 25px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 7px #ccc;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            box-sizing: border-box;
+            border: 1px solid #aaa;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        textarea {
+            height: 120px;
+        }
+
+        button {
+            width: 100%;
+            background: #286b45;
+            color: white;
+            border: none;
+            padding: 13px;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        #message {
+            margin-top: 15px;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌿 JanaSetu</h1>
+    <h2>Officer Announcement Panel</h2>
+</header>
+
+<div class="container">
+
+    <h3>Publish Village Announcement</h3>
+
+    <form id="noticeForm">
+
+        <label>Announcement Title</label>
+        <input type="text" id="title"
+               placeholder="Enter announcement title" required>
+
+        <label>Announcement Details</label>
+        <textarea id="description"
+                  placeholder="Enter announcement details"
+                  required></textarea>
+
+        <button type="submit">Publish Announcement</button>
+
+    </form>
+
+    <div id="message"></div>
+
+</div>
+
+<script>
+
+const databaseURL =
+"https://janasetu-b7f4f-default-rtdb.firebaseio.com";
+
+document.getElementById("noticeForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const title = document.getElementById("title").value.trim();
+    const description =
+        document.getElementById("description").value.trim();
+
+    const message = document.getElementById("message");
+
+    if (!title || !description) {
+        message.textContent = "Please fill all details.";
+        return;
+    }
+
+    message.textContent = "Publishing announcement...";
+
+    try {
+
+        const response = await fetch(
+            databaseURL + "/notices.json",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({
+                    title: title,
+                    description: description,
+                    date: new Date().toISOString()
+                })
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Publishing failed");
+        }
+
+        message.textContent =
+            "Announcement published successfully!";
+
+        document.getElementById("noticeForm").reset();
+
+    } catch (error) {
+
+        message.textContent =
+            "Unable to publish. Please try again.";
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>

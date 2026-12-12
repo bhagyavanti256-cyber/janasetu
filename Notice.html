@@ -1,0 +1,155 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JanaSetu - Public Information</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5e9;
+            margin: 0;
+            color: #174d32;
+        }
+
+        header {
+            background: #174d32;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 15px;
+        }
+
+        .notice {
+            background: white;
+            padding: 18px;
+            margin: 15px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 7px #ccc;
+        }
+
+        .notice h3 {
+            color: #286b45;
+        }
+
+        .date {
+            color: #777;
+            font-size: 13px;
+        }
+
+        button {
+            background: #286b45;
+            color: white;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #messages {
+            text-align: center;
+            padding: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>🌿 JanaSetu</h1>
+    <h2>Village Public Information Board</h2>
+    <p>Important Updates for Our Village</p>
+</header>
+
+<div class="container">
+
+    <h2>📢 Village Announcements</h2>
+
+    <button onclick="loadNotices()">Refresh Notices</button>
+
+    <div id="messages">Loading announcements...</div>
+
+    <div id="noticeList"></div>
+
+</div>
+
+<script>
+const databaseURL =
+"https://janasetu-b7f4f-default-rtdb.firebaseio.com";
+
+async function loadNotices() {
+
+    const noticeList = document.getElementById("noticeList");
+    const messages = document.getElementById("messages");
+
+    noticeList.innerHTML = "";
+    messages.innerHTML = "Loading announcements...";
+
+    try {
+
+        const response = await fetch(
+            databaseURL + "/notices.json"
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load notices");
+        }
+
+        const data = await response.json();
+
+        if (data === null) {
+            messages.innerHTML = "No announcements available yet.";
+            return;
+        }
+
+        const notices = Object.entries(data);
+
+        notices.sort((a, b) =>
+            (b[1].date || "").localeCompare(a[1].date || "")
+        );
+
+        messages.innerHTML = "";
+
+        notices.forEach(([id, notice]) => {
+
+            const card = document.createElement("div");
+            card.className = "notice";
+
+            const title = document.createElement("h3");
+            title.textContent = notice.title || "Announcement";
+
+            const description = document.createElement("p");
+            description.textContent = notice.description || "";
+
+            const date = document.createElement("p");
+            date.className = "date";
+            date.textContent = notice.date
+                ? "Published: " + new Date(notice.date).toLocaleString()
+                : "Date not available";
+
+            card.appendChild(title);
+            card.appendChild(description);
+            card.appendChild(date);
+
+            noticeList.appendChild(card);
+        });
+
+    } catch (error) {
+        messages.textContent =
+            "Unable to load announcements. Please try again.";
+    }
+}
+
+loadNotices();
+</script>
+
+</body>
+</html>

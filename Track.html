@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Track Complaint - JanaSetu</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f5f5e9;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 450px;
+            margin: 40px auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #ccc;
+        }
+
+        h2 {
+            color: #174d32;
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 12px 0;
+            box-sizing: border-box;
+            border: 1px solid #aaa;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #286b45;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        #result {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 6px;
+            background: #f5f5e9;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>JanaSetu</h2>
+    <h3>Track Your Complaint</h3>
+
+    <p>Enter your Complaint ID below:</p>
+
+    <input type="text" id="complaintId"
+           placeholder="Enter Complaint ID">
+
+    <button onclick="trackComplaint()">
+        Check Status
+    </button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+const databaseURL =
+"https://janasetu-b7f4f-default-rtdb.firebaseio.com";
+
+async function trackComplaint() {
+
+    const id = document.getElementById("complaintId").value.trim();
+    const result = document.getElementById("result");
+
+    if (id === "") {
+        result.innerHTML = "Please enter your Complaint ID.";
+        return;
+    }
+
+    result.innerHTML = "Checking complaint...";
+
+    try {
+        const response = await fetch(
+            databaseURL + "/complaints/" + encodeURIComponent(id) + ".json"
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to connect to database.");
+        }
+
+        const complaint = await response.json();
+
+        if (complaint === null) {
+            result.innerHTML = "Complaint not found. Please check your ID.";
+            return;
+        }
+
+        result.innerHTML = `
+            <h3>Complaint Details</h3>
+            <p><b>Name:</b> ${safe(complaint.citizenName)}</p>
+            <p><b>Category:</b> ${safe(complaint.category)}</p>
+            <p><b>Location:</b> ${safe(complaint.location)}</p>
+            <p><b>Status:</b> ${safe(complaint.status)}</p>
+            ${complaint.rejectionReason ?
+            "<p><b>Reason:</b> " + safe(complaint.rejectionReason) + "</p>" : ""}
+        `;
+
+    } catch (error) {
+        result.innerHTML = "Error connecting to Firebase. Please try again.";
+    }
+}
+
+function safe(value) {
+    const div = document.createElement("div");
+    div.textContent = value ?? "Not available";
+    return div.innerHTML;
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,292 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>JanaSetu - Officer Dashboard</title>
+
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #f5f5e9;
+    margin: 0;
+    padding: 15px;
+    color: #174d32;
+}
+
+header {
+    background: #174d32;
+    color: white;
+    text-align: center;
+    padding: 18px;
+    border-radius: 10px;
+}
+
+.summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.box {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.box h2 {
+    margin: 5px;
+    color: #286b45;
+}
+
+.complaint {
+    background: white;
+    padding: 15px;
+    border-radius: 10px;
+    margin: 15px 0;
+    box-shadow: 0 2px 6px #ccc;
+    overflow-wrap: anywhere;
+}
+
+button {
+    background: #286b45;
+    color: white;
+    border: none;
+    padding: 10px;
+    margin: 5px 3px;
+    border-radius: 5px;
+}
+
+.reject {
+    background: #b52d2d;
+}
+
+#message {
+    text-align: center;
+    font-weight: bold;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>🌿 JanaSetu</h2>
+<h3>Panchayat Officer Dashboard</h3>
+</header>
+
+<div class="summary">
+
+<div class="box">
+<h3>Total</h3>
+<h2 id="total">0</h2>
+</div>
+
+<div class="box">
+<h3>Pending</h3>
+<h2 id="pending">0</h2>
+</div>
+
+<div class="box">
+<h3>Verified</h3>
+<h2 id="verified">0</h2>
+</div>
+
+<div class="box">
+<h3>Completed</h3>
+<h2 id="completed">0</h2>
+</div>
+
+</div>
+
+<h3>Citizen Complaints</h3>
+
+<button onclick="loadComplaints()">Refresh Complaints</button>
+
+<p id="message"></p>
+
+<div id="complaintList"></div>
+
+<script>
+
+const databaseURL =
+"https://janasetu-b7f4f-default-rtdb.firebaseio.com";
+
+const list = document.getElementById("complaintList");
+const message = document.getElementById("message");
+
+function safe(value) {
+    return String(value ?? "").replace(/[&<>"']/g, function(c) {
+        return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c];
+    });
+}
+
+async function loadComplaints() {
+
+    message.textContent = "Loading complaints...";
+    list.innerHTML = "";
+
+    try {
+
+        const response = await fetch(
+            databaseURL + "/complaints.json"
+        );
+
+        if (!response.ok) {
+            throw new Error("Unable to load database");
+        }
+
+        const data = await response.json();
+
+        let total = 0;
+        let pending = 0;
+        let verified = 0;
+        let completed = 0;
+
+        if (data) {
+
+            Object.entries(data).forEach(([id, c]) => {
+
+                total++;
+
+                const status = c.status || "Pending";
+
+                if (status === "Pending") pending++;
+                if (status === "Verified") verified++;
+                if (status === "Completed") completed++;
+
+                const card = document.createElement("div");
+                card.className = "complaint";
+
+                card.innerHTML = `
+                    <h3>Complaint Details</h3>
+
+                    <p><b>Complaint ID:</b> ${safe(id)}</p>
+                    <p><b>Citizen:</b> ${safe(c.citizenName)}</p>
+                    <p><b>Mobile:</b> ${safe(c.mobile)}</p>
+                    <p><b>Category:</b> ${safe(c.category)}</p>
+                    <p><b>Location:</b> ${safe(c.location)}</p>
+                    <p><b>Description:</b> ${safe(c.description)}</p>
+                    <p><b>Status:</b> ${safe(status)}</p>
+                    <p><b>Rejection Reason:</b> ${safe(c.rejectionReason || "None")}</p>
+
+                    <button data-action="Verified"
+                    data-id="${safe(id)}">Verify</button>
+
+                    <button data-action="Completed"
+                    data-id="${safe(id)}">Complete</button>
+
+                    <button class="reject"
+                    data-action="Rejected"
+                    data-id="${safe(id)}">Reject</button>
+                `;
+
+                list.appendChild(card);
+
+            });
+
+        }
+
+        document.getElementById("total").textContent = total;
+        document.getElementById("pending").textContent = pending;
+        document.getElementById("verified").textContent = verified;
+        document.getElementById("completed").textContent = completed;
+
+        message.textContent = total === 0
+            ? "No complaints available."
+            : "Complaints loaded successfully.";
+
+        message.style.color = "green";
+
+    } catch(error) {
+
+        message.textContent =
+            "Error loading complaints. Check internet and Firebase rules.";
+
+        message.style.color = "red";
+        console.log(error);
+
+    }
+
+}
+
+async function updateStatus(id, status) {
+
+    let rejectionReason = "";
+
+    if (status === "Rejected") {
+
+        rejectionReason = prompt("Enter rejection reason:");
+
+        if (!rejectionReason || !rejectionReason.trim()) {
+            alert("Please enter a rejection reason.");
+            return;
+        }
+
+    }
+
+    try {
+
+        const updateData = {
+            status: status
+        };
+
+        if (status === "Rejected") {
+            updateData.rejectionReason = rejectionReason.trim();
+        }
+
+        const response = await fetch(
+            databaseURL + "/complaints/" +
+            encodeURIComponent(id) + ".json",
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(updateData)
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error("Status update failed");
+        }
+
+        alert("Complaint status updated to " + status);
+
+        loadComplaints();
+
+    } catch(error) {
+
+        alert("Unable to update complaint. Please try again.");
+        console.log(error);
+
+    }
+
+}
+
+list.addEventListener("click", function(event) {
+
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) return;
+
+    updateStatus(button.dataset.id, button.dataset.action);
+
+});
+
+loadComplaints();
+
+</script>
+
+</body>
+</html>
